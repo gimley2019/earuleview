@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{.Title}} - {{.Symbol}}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+            display: block !important;
+        }
+        body > * {
+            display: block !important;
+            float: none !important;
+            position: static !important;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            display: block !important;
+        }
+        .container > * {
+            display: block !important;
+            width: 100% !important;
+            float: none !important;
+            clear: both !important;
+        }
+        table {
+            width: 100% !important;
+            border-collapse: collapse;
+            margin: 20px 0;
+            display: table !important;
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+        h1, h2, h3, p, div, hr {
+            display: block !important;
+            width: 100% !important;
+            float: none !important;
+            clear: both !important;
+        }
+        .green {
+            color: green;
+            font-weight: bold;
+        }
+        .red {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <p><a href="/">← Back to Symbol Selection</a> | {{if .Result}}<a href="/export?symbol={{.Symbol}}">Export to CSV</a>{{end}}</p>
+
+        <h1>Regression Analysis Results - {{.Symbol}}</h1>
+
+        {{if .Error}}
+            <p style="color: red; background: #fee; padding: 20px;">{{.Error}}</p>
+        {{end}}
+
+        {{if .Result}}
+
+            {{if .Result.Equation}}
+            <p style="background: #667eea; color: white; padding: 20px; font-size: 1.2em; text-align: center;">
+                {{.Result.Equation}}
+            </p>
+            {{end}}
+
+            {{if .Result.Equation}}
+            <h2>Model Summary</h2>
+            <p><strong>R²:</strong> {{printf "%.4f" .Result.RSquared}} | <strong>Adjusted R²:</strong> {{printf "%.4f" .Result.AdjustedRSquared}} | <strong>N:</strong> {{.Result.N}}</p>
+            {{end}}
+
+            {{if .Result.Coefficients}}
+            <h2>Regression Coefficients</h2>
+            <table>
+                <tr>
+                    <th>Variable</th>
+                    <th>Coefficient</th>
+                    <th>Std Error</th>
+                    <th>t-statistic</th>
+                    <th>p-value</th>
+                    <th>Sig</th>
+                </tr>
+                <tr>
+                    <td><strong>Intercept</strong></td>
+                    <td>{{printf "%.6f" (index .Result.Coefficients 0)}}</td>
+                    <td>{{printf "%.6f" (index .Result.StdErrors 0)}}</td>
+                    <td>{{printf "%.4f" (index .Result.TStats 0)}}</td>
+                    <td>{{printf "%.4f" (index .Result.PValues 0)}}</td>
+                    <td>{{if lt (index .Result.PValues 0) 0.05}}<span class="green">***</span>{{else}}<span class="red">NS</span>{{end}}</td>
+                </tr>
+                <tr>
+                    <td><strong>madsum</strong></td>
+                    <td>{{printf "%.6f" (index .Result.Coefficients 1)}}</td>
+                    <td>{{printf "%.6f" (index .Result.StdErrors 1)}}</td>
+                    <td>{{printf "%.4f" (index .Result.TStats 1)}}</td>
+                    <td>{{printf "%.4f" (index .Result.PValues 1)}}</td>
+                    <td>{{if lt (index .Result.PValues 1) 0.05}}<span class="green">***</span>{{else}}<span class="red">NS</span>{{end}}</td>
+                </tr>
+                <tr>
+                    <td><strong>tralingreturn</strong></td>
+                    <td>{{printf "%.6f" (index .Result.Coefficients 2)}}</td>
+                    <td>{{printf "%.6f" (index .Result.StdErrors 2)}}</td>
+                    <td>{{printf "%.4f" (index .Result.TStats 2)}}</td>
+                    <td>{{printf "%.4f" (index .Result.PValues 2)}}</td>
+                    <td>{{if lt (index .Result.PValues 2) 0.05}}<span class="green">***</span>{{else}}<span class="red">NS</span>{{end}}</td>
+                </tr>
+            </table>
+            <p><em>*** = p < 0.05 (significant), NS = p ≥ 0.05 (not significant)</em></p>
+            {{end}}
+
+            {{if .Result.FStatistic}}
+            <h2>F-Test</h2>
+            <p><strong>F-statistic:</strong> {{printf "%.4f" .Result.FStatistic}}</p>
+            <p><strong>F p-value:</strong> {{printf "%.6f" .Result.FPValue}} {{if lt .Result.FPValue 0.05}}<span class="green">(Significant)</span>{{else}}<span class="red">(Not Significant)</span>{{end}}</p>
+            <p><strong>Residual Std Error:</strong> {{printf "%.6f" .Result.ResidualStdError}}</p>
+            {{end}}
+
+            {{if .Result.JarqueBeraTest}}
+            <div style="display: block; width: 100%; clear: both;">
+                <hr>
+                <h2>Diagnostic Tests</h2>
+
+                <h3>Normality Test (Jarque-Bera)</h3>
+                <p><strong>JB Statistic:</strong> {{printf "%.4f" .Result.JarqueBeraTest}}</p>
+                <p><strong>p-value:</strong> {{printf "%.4f" .Result.JarqueBeraPValue}}</p>
+                <p>
+                    {{if gt .Result.JarqueBeraPValue 0.05}}
+                        <span class="green">✓ PASS</span> - Residuals appear normally distributed
+                    {{else}}
+                        <span class="red">✗ FAIL</span> - Residuals may not be normally distributed
+                    {{end}}
+                </p>
+
+                <h3>Heteroscedasticity Test (Breusch-Pagan)</h3>
+                <p><strong>BP Statistic:</strong> {{printf "%.4f" .Result.BreuschPaganTest}}</p>
+                <p><strong>p-value:</strong> {{printf "%.4f" .Result.BreuschPaganPValue}}</p>
+                <p>
+                    {{if gt .Result.BreuschPaganPValue 0.05}}
+                        <span class="green">✓ PASS</span> - Homoscedasticity assumption satisfied
+                    {{else}}
+                        <span class="red">✗ FAIL</span> - Heteroscedasticity detected
+                    {{end}}
+                </p>
+            </div>
+            {{end}}
+
+            <div style="display: block; width: 100%; clear: both;">
+                <hr>
+                <h2>Visualizations</h2>
+                <div>
+                    {{.ChartHTML}}
+                </div>
+            </div>
+
+            <div style="display: block; width: 100%; clear: both;">
+                <hr>
+            <h2>Descriptive Statistics</h2>
+            <table>
+                <tr>
+                    <th>Variable</th>
+                    <th>N</th>
+                    <th>Mean</th>
+                    <th>Std Dev</th>
+                    <th>Min</th>
+                    <th>Median</th>
+                    <th>Max</th>
+                </tr>
+                <tr>
+                    <td><strong>madsum</strong></td>
+                    <td>{{.Result.MadsumStats.N}}</td>
+                    <td>{{printf "%.4f" .Result.MadsumStats.Mean}}</td>
+                    <td>{{printf "%.4f" .Result.MadsumStats.StdDev}}</td>
+                    <td>{{printf "%.4f" .Result.MadsumStats.Min}}</td>
+                    <td>{{printf "%.4f" .Result.MadsumStats.Median}}</td>
+                    <td>{{printf "%.4f" .Result.MadsumStats.Max}}</td>
+                </tr>
+                <tr>
+                    <td><strong>tralingreturn</strong></td>
+                    <td>{{.Result.TrailingStats.N}}</td>
+                    <td>{{printf "%.4f" .Result.TrailingStats.Mean}}</td>
+                    <td>{{printf "%.4f" .Result.TrailingStats.StdDev}}</td>
+                    <td>{{printf "%.4f" .Result.TrailingStats.Min}}</td>
+                    <td>{{printf "%.4f" .Result.TrailingStats.Median}}</td>
+                    <td>{{printf "%.4f" .Result.TrailingStats.Max}}</td>
+                </tr>
+                <tr>
+                    <td><strong>prospectivereturn</strong></td>
+                    <td>{{.Result.ProspectiveStats.N}}</td>
+                    <td>{{printf "%.4f" .Result.ProspectiveStats.Mean}}</td>
+                    <td>{{printf "%.4f" .Result.ProspectiveStats.StdDev}}</td>
+                    <td>{{printf "%.4f" .Result.ProspectiveStats.Min}}</td>
+                    <td>{{printf "%.4f" .Result.ProspectiveStats.Median}}</td>
+                    <td>{{printf "%.4f" .Result.ProspectiveStats.Max}}</td>
+                </tr>
+            </table>
+
+        {{end}}
+    </div>
+</body>
+</html>

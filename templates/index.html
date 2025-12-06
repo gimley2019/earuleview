@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{.Title}}</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 50px auto;
+            background-color: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .description {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+
+        .description h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+
+        .description ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .description li {
+            margin: 8px 0;
+            color: #555;
+        }
+
+        .form-section {
+            background-color: #f8f9fa;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-size: 1.1em;
+        }
+
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            background-color: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .analyze-button {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 18px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .analyze-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-button:active {
+            transform: translateY(0);
+        }
+
+        .error {
+            background-color: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #e8f4f8 0%, #f0f8ff 100%);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #3498db;
+        }
+
+        .info-box strong {
+            color: #2c3e50;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            background-color: white;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>EA Rule Viewer</h1>
+        <div class="subtitle">Multivariate Regression Analysis</div>
+
+        {{if .Error}}
+            <div class="error">{{.Error}}</div>
+        {{end}}
+
+        <div class="description">
+            <h3>About This Analysis</h3>
+            <p>This tool performs comprehensive multivariate regression analysis to predict <strong>prospective returns</strong> based on:</p>
+            <ul>
+                <li><strong>madsum</strong> - Moving Average Deviation sum</li>
+                <li><strong>tralingreturn</strong> - Trailing return period</li>
+            </ul>
+            <p><strong>Model:</strong> prospectivereturn = β₀ + β₁·madsum + β₂·tralingreturn + ε</p>
+        </div>
+
+        {{if .Symbols}}
+        <div class="info-box">
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value">{{len .Symbols}}</div>
+                    <div class="stat-label">Available Symbols</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">~910</div>
+                    <div class="stat-label">Avg Records/Symbol</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <form method="POST" action="/analyze">
+                <div class="form-group">
+                    <label for="symbol">Select Symbol for Analysis:</label>
+                    <select id="symbol" name="symbol" required>
+                        <option value="">-- Choose a symbol --</option>
+                        <option value="ALL">📊 ALL SYMBOLS (Aggregate Analysis)</option>
+                        <optgroup label="Individual Symbols">
+                            {{range .Symbols}}
+                            <option value="{{.}}">{{.}}</option>
+                            {{end}}
+                        </optgroup>
+                    </select>
+                </div>
+
+                <button type="submit" class="analyze-button">Run Regression Analysis</button>
+            </form>
+        </div>
+
+        <div class="info-box">
+            <strong>Analysis Includes:</strong>
+            <ul style="margin: 10px 0; padding-left: 20px;">
+                <li>Multivariate regression coefficients with significance tests</li>
+                <li>R², Adjusted R², F-test, ANOVA</li>
+                <li>Residual diagnostics (Jarque-Bera, Breusch-Pagan tests)</li>
+                <li>Interactive scatter plots with regression lines</li>
+                <li>Residual plots for model validation</li>
+                <li>CSV export of complete results</li>
+            </ul>
+        </div>
+        {{end}}
+    </div>
+</body>
+</html>
