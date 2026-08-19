@@ -119,6 +119,30 @@
                     <td>{{printf "%.4f" (index .Result.PValues 2)}}</td>
                     <td>{{if lt (index .Result.PValues 2) 0.05}}<span class="green">***</span>{{else}}<span class="red">NS</span>{{end}}</td>
                 </tr>
+                <tr>
+                    <td><strong>iv365rankchangepct</strong></td>
+                    <td>{{printf "%.6f" (index .Result.Coefficients 3)}}</td>
+                    <td>{{printf "%.6f" (index .Result.StdErrors 3)}}</td>
+                    <td>{{printf "%.4f" (index .Result.TStats 3)}}</td>
+                    <td>{{printf "%.4f" (index .Result.PValues 3)}}</td>
+                    <td>{{if lt (index .Result.PValues 3) 0.05}}<span class="green">***</span>{{else}}<span class="red">NS</span>{{end}}</td>
+                </tr>
+                <tr>
+                    <td><strong>ivquartilestart</strong></td>
+                    <td>{{printf "%.6f" (index .Result.Coefficients 4)}}</td>
+                    <td>{{printf "%.6f" (index .Result.StdErrors 4)}}</td>
+                    <td>{{printf "%.4f" (index .Result.TStats 4)}}</td>
+                    <td>{{printf "%.4f" (index .Result.PValues 4)}}</td>
+                    <td>{{if lt (index .Result.PValues 4) 0.05}}<span class="green">***</span>{{else}}<span class="red">NS</span>{{end}}</td>
+                </tr>
+                <tr>
+                    <td><strong>mfi</strong></td>
+                    <td>{{printf "%.6f" (index .Result.Coefficients 5)}}</td>
+                    <td>{{printf "%.6f" (index .Result.StdErrors 5)}}</td>
+                    <td>{{printf "%.4f" (index .Result.TStats 5)}}</td>
+                    <td>{{printf "%.4f" (index .Result.PValues 5)}}</td>
+                    <td>{{if lt (index .Result.PValues 5) 0.05}}<span class="green">***</span>{{else}}<span class="red">NS</span>{{end}}</td>
+                </tr>
             </table>
             <p><em>*** = p < 0.05 (significant), NS = p ≥ 0.05 (not significant)</em></p>
             {{end}}

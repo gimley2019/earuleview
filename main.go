@@ -27,11 +27,14 @@ import (
 var client *mongo.Client
 
 type MadPeriod struct {
-	Symbol            string  `bson:"symbol"`
-	Madsum            float64 `bson:"madsum"`
-	TrailingReturn    float64 `bson:"trailingreturn"` // Note: typo in DB
-	ProspectiveReturn float64 `bson:"prospectivereturn"`
-	Retstd            float64 `bson:"retstd"`
+	Symbol               string  `bson:"symbol"`
+	Madsum               float64 `bson:"madsum"`
+	TrailingReturn       float64 `bson:"trailingreturn"` // Note: typo in DB
+	ProspectiveReturn    float64 `bson:"prospectivereturn"`
+	Retstd               float64 `bson:"retstd"`
+	Iv365rankchangepct   float64 `bson:"iv365rankchangepct"`
+	Ivquartilestart      float64 `bson:"ivquartilestart"`
+	MFI                  float64 `bson:"mfi"`
 }
 
 type SummaryStats struct {
@@ -250,19 +253,28 @@ func performRegression(symbol string, data []MadPeriod) *RegressionResult {
 	y := make([]float64, n)
 	x1 := make([]float64, n) // madsum
 	x2 := make([]float64, n) // trailing return
+	x3 := make([]float64, n) // iv365rankchangepct
+	x4 := make([]float64, n) // ivquartilestart
+	x5 := make([]float64, n) // mfi
 
 	for i, d := range data {
 		y[i] = d.ProspectiveReturn
 		x1[i] = d.Madsum
 		x2[i] = d.TrailingReturn
+		x3[i] = d.Iv365rankchangepct
+		x4[i] = d.Ivquartilestart
+		x5[i] = d.MFI
 	}
 
-	// Build design matrix X = [1, x1, x2]
-	X := mat.NewDense(n, 3, nil)
+	// Build design matrix X = [1, x1, x2, x3, x4, x5]
+	X := mat.NewDense(n, 6, nil)
 	for i := 0; i < n; i++ {
 		X.Set(i, 0, 1.0)   // intercept
 		X.Set(i, 1, x1[i]) // madsum
 		X.Set(i, 2, x2[i]) // trailing return
+		X.Set(i, 3, x3[i]) // iv365rankchangepct
+		X.Set(i, 4, x4[i]) // ivquartilestart
+		X.Set(i, 5, x5[i]) // mfi
 	}
 
 	// Y vector
@@ -286,7 +298,7 @@ func performRegression(symbol string, data []MadPeriod) *RegressionResult {
 	var beta mat.VecDense
 	beta.MulVec(&xtxInv, &xty)
 
-	coefficients := []float64{beta.AtVec(0), beta.AtVec(1), beta.AtVec(2)}
+	coefficients := []float64{beta.AtVec(0), beta.AtVec(1), beta.AtVec(2), beta.AtVec(3), beta.AtVec(4), beta.AtVec(5)}
 
 	// Calculate fitted values and residuals
 	var fitted mat.VecDense
@@ -312,7 +324,7 @@ func performRegression(symbol string, data []MadPeriod) *RegressionResult {
 	rSquared := ssr / sst
 
 	// Adjusted R-squared
-	k := 2 // number of predictors
+	k := 5 // number of predictors (madsum, trailingreturn, iv365rankchangepct, ivquartilestart, mfi)
 	adjRSquared := 1 - ((1-rSquared)*(float64(n)-1))/(float64(n)-float64(k)-1)
 
 	// Residual standard error
@@ -320,16 +332,16 @@ func performRegression(symbol string, data []MadPeriod) *RegressionResult {
 
 	// Standard errors of coefficients
 	variance := sse / float64(n-k-1)
-	stdErrors := make([]float64, 3)
-	for i := 0; i < 3; i++ {
+	stdErrors := make([]float64, 6)
+	for i := 0; i < 6; i++ {
 		stdErrors[i] = math.Sqrt(variance * xtxInv.At(i, i))
 	}
 
 	// t-statistics and p-values
-	tStats := make([]float64, 3)
-	pValues := make([]float64, 3)
+	tStats := make([]float64, 6)
+	pValues := make([]float64, 6)
 	df := float64(n - k - 1)
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 6; i++ {
 		tStats[i] = coefficients[i] / stdErrors[i]
 		pValues[i] = 2 * (1 - tCDF(math.Abs(tStats[i]), df))
 	}
@@ -347,8 +359,8 @@ func performRegression(symbol string, data []MadPeriod) *RegressionResult {
 	jbTest, jbPValue := jarqueBeraTest(residuals)
 	bpTest, bpPValue := breuschPaganTest(X, residuals, variance)
 
-	equation := fmt.Sprintf("prospectivereturn = %.6f + %.6f*madsum + %.6f*trailingreturn",
-		coefficients[0], coefficients[1], coefficients[2])
+	equation := fmt.Sprintf("prospectivereturn = %.6f + %.6f*madsum + %.6f*trailingreturn + %.6f*iv365rankchangepct + %.6f*ivquartilestart + %.6f*mfi",
+		coefficients[0], coefficients[1], coefficients[2], coefficients[3], coefficients[4], coefficients[5])
 
 	return &RegressionResult{
 		Symbol:             symbol,
@@ -641,6 +653,15 @@ func generateCharts(data []MadPeriod, result *RegressionResult) string {
 	// Create scatter plot for retstd vs prospectivereturn
 	chart3 := createScatterChart("retstd", "prospectivereturn", data, result, -1)
 
+	// Create scatter plot for iv365rankchangepct vs prospectivereturn
+	chart5 := createScatterChart("iv365rankchangepct", "prospectivereturn", data, result, -1)
+
+	// Create scatter plot for ivquartilestart vs prospectivereturn
+	chart6 := createScatterChart("ivquartilestart", "prospectivereturn", data, result, -1)
+
+	// Create scatter plot for mfi vs prospectivereturn
+	chart7 := createScatterChart("mfi", "prospectivereturn", data, result, -1)
+
 	// Combine charts into HTML - wrap each in its own div
 	var htmlBuilder strings.Builder
 
@@ -654,6 +675,18 @@ func generateCharts(data []MadPeriod, result *RegressionResult) string {
 
 	htmlBuilder.WriteString("<div style='width: 100%; display: block; margin-bottom: 40px;'>")
 	chart3.Render(io.Writer(&htmlBuilder))
+	htmlBuilder.WriteString("</div>")
+
+	htmlBuilder.WriteString("<div style='width: 100%; display: block; margin-bottom: 40px;'>")
+	chart5.Render(io.Writer(&htmlBuilder))
+	htmlBuilder.WriteString("</div>")
+
+	htmlBuilder.WriteString("<div style='width: 100%; display: block; margin-bottom: 40px;'>")
+	chart6.Render(io.Writer(&htmlBuilder))
+	htmlBuilder.WriteString("</div>")
+
+	htmlBuilder.WriteString("<div style='width: 100%; display: block; margin-bottom: 40px;'>")
+	chart7.Render(io.Writer(&htmlBuilder))
 	htmlBuilder.WriteString("</div>")
 
 	// Only create residual plot if we have residuals (regression succeeded)
@@ -699,6 +732,12 @@ func createScatterChart(xVar, yVar string, data []MadPeriod, result *RegressionR
 			xVal = d.Madsum
 		} else if xVar == "retstd" {
 			xVal = d.Retstd
+		} else if xVar == "iv365rankchangepct" {
+			xVal = d.Iv365rankchangepct
+		} else if xVar == "ivquartilestart" {
+			xVal = d.Ivquartilestart
+		} else if xVar == "mfi" {
+			xVal = d.MFI
 		} else {
 			xVal = d.TrailingReturn
 		}
@@ -729,11 +768,21 @@ func createScatterChart(xVar, yVar string, data []MadPeriod, result *RegressionR
 		// Calculate min/max for x
 		var xValues []float64
 		for _, d := range data {
+			var xVal float64
 			if xVar == "madsum" {
-				xValues = append(xValues, d.Madsum)
+				xVal = d.Madsum
+			} else if xVar == "retstd" {
+				xVal = d.Retstd
+			} else if xVar == "iv365rankchangepct" {
+				xVal = d.Iv365rankchangepct
+			} else if xVar == "ivquartilestart" {
+				xVal = d.Ivquartilestart
+			} else if xVar == "mfi" {
+				xVal = d.MFI
 			} else {
-				xValues = append(xValues, d.TrailingReturn)
+				xVal = d.TrailingReturn
 			}
+			xValues = append(xValues, xVal)
 		}
 		minX := floats.Min(xValues)
 		maxX := floats.Max(xValues)
