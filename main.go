@@ -27,14 +27,14 @@ import (
 var client *mongo.Client
 
 type MadPeriod struct {
-	Symbol               string  `bson:"symbol"`
-	Madsum               float64 `bson:"madsum"`
-	TrailingReturn       float64 `bson:"trailingreturn"` // Note: typo in DB
-	ProspectiveReturn    float64 `bson:"prospectivereturn"`
-	Retstd               float64 `bson:"retstd"`
-	Iv365rankchangepct   float64 `bson:"iv365rankchangepct"`
-	Ivquartilestart      float64 `bson:"ivquartilestart"`
-	MFI                  float64 `bson:"mfi"`
+	Symbol             string  `bson:"symbol"`
+	Madsum             float64 `bson:"madsum"`
+	TrailingReturn     float64 `bson:"trailingreturn"` // Note: typo in DB
+	ProspectiveReturn  float64 `bson:"prospectivereturn"`
+	Retstd             float64 `bson:"retstd"`
+	Iv365rankchangepct float64 `bson:"iv365rankchangepct"`
+	Ivquartilestart    float64 `bson:"ivquartilestart"`
+	MFI                float64 `bson:"mfi"`
 }
 
 type SummaryStats struct {
@@ -136,7 +136,7 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		sort.Strings(data.Symbols)
 	}
 
-	tmpl, err := template.ParseFiles("templates/index.html")
+	tmpl, err := template.ParseFS(builtinPages, "templates/index.html")
 	if err != nil {
 		http.Error(w, "Template error: "+err.Error(), http.StatusInternalServerError)
 		log.Printf("Template error: %v", err)
@@ -232,7 +232,7 @@ func analyzeHandler(w http.ResponseWriter, r *http.Request) {
 		Error:     errorMsg,
 	}
 
-	tmpl, err := template.ParseFiles("templates/results.html")
+	tmpl, err := template.ParseFS(builtinPages, "templates/results.html")
 	if err != nil {
 		http.Error(w, "Template error: "+err.Error(), http.StatusInternalServerError)
 		log.Printf("Template error: %v", err)
@@ -536,7 +536,7 @@ func renderError(w http.ResponseWriter, symbol, errMsg string) {
 		Error:  errMsg,
 	}
 
-	tmpl, err := template.ParseFiles("templates/results.html")
+	tmpl, err := template.ParseFS(builtinPages, "templates/results.html")
 	if err != nil {
 		http.Error(w, "Template error: "+err.Error(), http.StatusInternalServerError)
 		return
